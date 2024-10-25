@@ -47,7 +47,7 @@ public class Doctor extends Provider {
 
     /**
      * Implements the rate() method to return the charging rate per visit based on the doctor's specialty.
-     *
+     *07:211:130
      * @return The rate per visit.
      */
     @Override
