@@ -114,7 +114,7 @@ public class Appointment implements Comparable<Appointment> {
                     doc.getSpecialty(),
                     doc.getNpi());
         }
-        return String.format("%s %s %s %s",
+        return String.format("%s %s %s %s\n",
                 date.toString(),
                 timeslot.toString(),
                 patient.toString(),

@@ -30,7 +30,7 @@ public class Imaging extends Appointment {
      * Gets the radiology room type for this imaging appointment.
      * @return the radiology room type for this appointment
      */    public Radiology getRoom() {
-        return room;
+            return room;
     }
 
     /**
@@ -41,6 +41,6 @@ public class Imaging extends Appointment {
      */
     @Override
     public String toString() {
-        return String.format("%s[%s]", super.toString(), room);
+        return String.format("%s[%s]", super.toString().trim(), room);
     }
 }

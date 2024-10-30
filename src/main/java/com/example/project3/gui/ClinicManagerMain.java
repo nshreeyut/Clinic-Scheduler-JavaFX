@@ -10,8 +10,8 @@ import java.io.IOException;
 public class ClinicManagerMain extends Application {
     @Override
     public void start(Stage stage) throws IOException {
-        FXMLLoader fxmlLoader = new FXMLLoader(ClinicManagerMain.class.getResource("clinic-view.fxml"));
-        Scene scene = new Scene(fxmlLoader.load(), 320, 240);
+        FXMLLoader fxmlLoader = new FXMLLoader(ClinicManagerMain.class.getResource("/com/example/project3/clinic-view.fxml"));
+        Scene scene = new Scene(fxmlLoader.load(), 1000, 700);
         stage.setTitle("Scheduler Software");
         stage.setScene(scene);
         stage.show();
