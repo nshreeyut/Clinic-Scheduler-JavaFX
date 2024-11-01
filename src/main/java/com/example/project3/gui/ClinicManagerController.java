@@ -52,6 +52,9 @@ public class ClinicManagerController {
         @FXML
         private TextArea logTextArea;
 
+        /**
+         * Method that runs at the start the initial setup for the software.
+         */
         @FXML
         private void initialize() {
                 firstNameField.setTextFormatter(createTextOnlyFormatter());
@@ -70,6 +73,7 @@ public class ClinicManagerController {
                 initializeTimeslotComboBox(newTimeslotComboBox);
                 initializeRoomComboBox();
                 roomComboBox.disableProperty().bind(imagingRadioButton.selectedProperty().not());
+               providerComboBox.disableProperty().bind(officeRadioButton.selectedProperty().not());
         }
 
         /**
@@ -78,6 +82,9 @@ public class ClinicManagerController {
         @FXML
         protected void onScheduleButtonClick() {
                 try {
+                        if (providerList.isEmpty()) {
+                                logTextArea.appendText("Error: Please load providers before scheduling an appointment.\n");
+                                return; }
                         String firstName = firstNameField.getText().trim();
                         String lastName = lastNameField.getText().trim();
                         LocalDate dobLocalDate = dobPicker.getValue();
@@ -90,30 +97,28 @@ public class ClinicManagerController {
                         Date dob = parseDate(dobString, false); // Validate date of birth
                         Date appointmentDate = parseDate(appointmentDateString, true); // Validate appointment date
                         if (dob == null || appointmentDate == null) {
-                                return;
-                        }
+                                return; }
                         Timeslot timeslot = Timeslot.fromSlotNumber(timeslotComboBox.getSelectionModel().getSelectedIndex() + 1);
-                        Provider selectedProvider = parseProvider(providerComboBox.getSelectionModel().getSelectedItem());
                         String roomName = roomComboBox.getSelectionModel().getSelectedItem();
                         Radiology room = roomName != null ? Radiology.valueOf(roomName.toUpperCase()) : null;
-                        if (firstName.isEmpty() || lastName.isEmpty() || timeslot == null || selectedProvider == null) {
-                                logTextArea.appendText("Please fill out all fields to schedule an appointment.\n");
-                                return; }
-                        Profile profile = new Profile(firstName, lastName, dob);
-                        Patient patient = new Patient(profile);
                         if (officeRadioButton.isSelected()) {
-                                if (!(selectedProvider instanceof Doctor)) {
-                                        logTextArea.appendText("Error: Please select a doctor for office appointments.\n");
-                                        return; }
+                                Provider selectedProvider = parseProvider(providerComboBox.getSelectionModel().getSelectedItem());
+                                if (firstName.isEmpty() || lastName.isEmpty() || timeslot == null || selectedProvider == null) {
+                                        logTextArea.appendText("Please fill out all fields to schedule an appointment.\n");
+                                        return;
+                                }
+                                Profile profile = new Profile(firstName, lastName, dob);
+                                Patient patient = new Patient(profile);
                                 scheduleOfficeAppointment(appointmentDate, timeslot, patient, selectedProvider);
+
                         } else if (imagingRadioButton.isSelected()) {
-                                if (!(selectedProvider instanceof Technician)) {
-                                        logTextArea.appendText("Error: Please select a technician for imaging appointments.\n");
-                                        return; }
                                 if (room == null) {
                                         logTextArea.appendText("Please select a valid room for the imaging appointment.\n");
-                                        return; }
-                                scheduleImagingAppointment(appointmentDate, timeslot, patient, (Technician) selectedProvider, room);
+                                        return;
+                                }
+                                Profile profile = new Profile(firstName, lastName, dob);
+                                Patient patient = new Patient(profile);
+                                scheduleImagingAppointment(appointmentDate, timeslot, patient, room);
                         } else {
                                 logTextArea.appendText("Please select an appointment type (Office or Imaging).\n");
                         }
@@ -188,7 +193,6 @@ public class ClinicManagerController {
                         Date dob = parseDate(dobString, false);
                         Date appointmentDate = parseDate(appointmentDateString, true);
                         if (dob == null || appointmentDate == null) {
-                                logTextArea.appendText("Invalid date provided. Please ensure date fields are correct.\n");
                                 return; }
                         Timeslot oldTimeslot = Timeslot.fromSlotNumber(oldTimeslotIndex + 1);
                         Timeslot newTimeslot = Timeslot.fromSlotNumber(newTimeslotIndex + 1);
@@ -258,10 +262,9 @@ public class ClinicManagerController {
                                                 Technician technician = new Technician(profile, loc, rate);
                                                 providerList.add(technician);
                                                 rotationList.add(technician);
-                                                providerComboBox.getItems().add(firstName + " " + lastName + " - " + rate);
+                                                //providerComboBox .getItems().add(firstName + " " + lastName + " - " + rate);
                                         }
                                 }
-                                providerComboBox.setDisable(false);
                                 loadProviderButton.setDisable(true);
                                 displayProviders();
                                 displayRotationList();
@@ -310,7 +313,7 @@ public class ClinicManagerController {
         @FXML
         protected void onListByDateTimeProviderMenuItemClick() {
                 if (appointments.isEmpty()) {
-                        logTextArea.appendText("\nSchedule calendar is empty.");
+                        logTextArea.appendText("Schedule calendar is empty.\n");
                         return; }
 
                 logTextArea.appendText("\nListing appointments ordered by Date/Time/Provider...\n");
@@ -324,7 +327,7 @@ public class ClinicManagerController {
         @FXML
         protected void onListByCountyDateTimeMenuItemClick() {
                 if (appointments.isEmpty()) {
-                        logTextArea.appendText("\nSchedule calendar is empty.");
+                        logTextArea.appendText("Schedule calendar is empty.\n");
                         return; }
 
                 logTextArea.appendText("\nListing appointments ordered by County/Date/Time...\n");
@@ -338,7 +341,7 @@ public class ClinicManagerController {
         @FXML
         protected void onListByPatientDateTimeMenuItemClick() {
                 if (appointments.isEmpty()) {
-                        logTextArea.appendText("\nSchedule calendar is empty.");
+                        logTextArea.appendText("Schedule calendar is empty.\n");
                         return; }
 
                 logTextArea.appendText("\nListing appointments ordered by Patient/Date/Time...\n");
@@ -352,7 +355,7 @@ public class ClinicManagerController {
         @FXML
         protected void onOfficeAppointmentsMenuItemClick() {
                 if (appointments.isEmpty()) {
-                        logTextArea.appendText("\nSchedule calendar is empty.\n");
+                        logTextArea.appendText("Schedule calendar is empty.\n");
                         return;
                 }
                 List<Appointment> doctorAppointments = new List<>();
@@ -363,7 +366,7 @@ public class ClinicManagerController {
                         }
                 }
                 if (doctorAppointments.isEmpty()) {
-                        logTextArea.appendText("\nNo office appointments scheduled with doctors.\n");
+                        logTextArea.appendText("Schedule calendar is empty.\n");
                         return;
                 }
                 Sort.sortOfficeAppointments(doctorAppointments);
@@ -407,7 +410,7 @@ public class ClinicManagerController {
         @FXML
         protected void onProviderCreditMenuItemClick() {
                 if (appointments.isEmpty()) {
-                        logTextArea.appendText("\nSchedule calendar is empty.");
+                        logTextArea.appendText("Schedule calendar is empty.\n");
                         return; }
                 Provider[] providersArray = new Provider[appointments.size()]; // Adjust the size if necessary
                 int[] providerTotalCharges = new int[appointments.size()]; // Corresponding charges for providers
@@ -434,7 +437,7 @@ public class ClinicManagerController {
                 Sort.sortProvidersByLastNameAndDOB(providersArray, providerTotalCharges, providerCount);
                 logTextArea.appendText("\n** Credit amount ordered by provider. **");
                 for (int i = 0; i < providerCount; i++) {
-                        logTextArea.appendText(String.format("\n(%d) %s %s [credit amount: $%.2f]",
+                        logTextArea.appendText(String.format("\n(%d) %s %s [credit amount: $%,.2f]",
                                 (i + 1),
                                 providersArray[i].getProfile().getFullName().toUpperCase(),
                                 providersArray[i].getProfile().getDob(),
@@ -449,10 +452,10 @@ public class ClinicManagerController {
         @FXML
         protected void onPatientBillsMenuItemClick() {
                 if (appointments.isEmpty()) {
-                        logTextArea.appendText("\nSchedule calendar is empty.");
+                        logTextArea.appendText("Schedule calendar is empty.\n");
                         return; }
 
-                logTextArea.appendText("\n** Billing statement ordered by patient.**");
+                logTextArea.appendText("** Billing statement ordered by patient.**\n");
 
                 int appointmentCount = appointments.size();
                 Patient[] uniquePatients = new Patient[appointmentCount];
@@ -463,9 +466,9 @@ public class ClinicManagerController {
                 for (int i = 0; i < patientCount; i++) {
                         Patient patient = uniquePatients[i];
                         int totalDue = totalCharges[i];
-                        logTextArea.appendText(String.format("\n(%d) %s [due: $%,.2f]", i + 1, patient.getProfile().toString(), (double) totalDue));
+                        logTextArea.appendText(String.format("(%d) %s [due: $%,.2f]\n", i + 1, patient.getProfile().toString(), (double) totalDue));
                 }
-                logTextArea.appendText("\n** end of list **\n");
+                logTextArea.appendText("** end of list **\n");
         }
 
         /**
@@ -487,7 +490,7 @@ public class ClinicManagerController {
 
         /**
          * Method that allows only text inputs in the available text fields.
-         * @return
+         * @return change
          */
         private TextFormatter<String> createTextOnlyFormatter() {
                 return new TextFormatter<>(change -> {
@@ -518,49 +521,6 @@ public class ClinicManagerController {
                         roomComboBox.getItems().add(room.getServiceName());
                 }
         }
-
-        /**
-         * Displays the list of providers, sorted according to specific criteria.
-         */
-        private void displayProviders() {
-                logTextArea.appendText("Providers Loaded to the list.\n");
-                Sort.provider(providerList);
-                for (Provider provider : providerList) {
-                        logTextArea.appendText(provider.toString() +"\n");
-                }
-                logTextArea.appendText("\n");
-        }
-
-        /**
-         * Displays the rotation list of technicians, in reverse order, with formatted output.
-         */
-        private void displayRotationList() {
-                logTextArea.appendText("Rotation list for the technicians.\n");
-                reverseList(rotationList);
-                for (int i = 0; i < rotationList.size(); i++) {
-                        Technician tech = rotationList.get(i);
-                        logTextArea.appendText(String.format("%s (%s)", tech.getProfile().getFullName(), tech.getLocation().getCity()));
-
-                        if (i < rotationList.size() - 1) {
-                                logTextArea.appendText(" --> ");
-                        }
-                }
-                logTextArea.appendText("\n\n");  // For spacing between sections
-        }
-
-        /**
-         * Reverses the order of the technicians in the rotation list.
-         * @param rotationList the list of technicians to be reversed
-         */
-        private void reverseList(List<Technician> rotationList) {
-                int n = rotationList.size();
-                for (int i = 0; i < n / 2; i++) {
-                        Technician temp = rotationList.get(i);
-                        rotationList.set(i, rotationList.get(n - 1 - i));
-                        rotationList.set(n - 1 - i, temp);
-                }
-        }
-
 
         /**
          * Method that schedules office appointment.
@@ -596,23 +556,36 @@ public class ClinicManagerController {
          * @param appointmentDate Date of the imaging appointment.
          * @param timeslot timeslot of the appointment.
          * @param patient patient details.
-         * @param technician Technician for the appointment.
          * @param room type of service for the appointment.
          */
-        private void scheduleImagingAppointment(Date appointmentDate, Timeslot timeslot, Patient patient, Technician technician, Radiology room) {
+        private int technicianIndex = 0;
+        private void scheduleImagingAppointment(Date appointmentDate, Timeslot timeslot, Patient patient, Radiology room) {
                 try {
                         if (isDuplicateAppointment(patient.getProfile(), appointmentDate, timeslot)) {
-                                return; }
-                        if (isTimeslotBooked(appointmentDate, timeslot, technician)) {
-                                logTextArea.appendText(String.format("Technician %s is not available at the selected timeslot.\n", technician.getProfile().getFullName()));
-                                return; }
-                        if (!isRoomAvailableAtLocation(appointmentDate, timeslot, technician, room, appointments)) {
-                                logTextArea.appendText(String.format("Room %s is not available at %s for the selected timeslot.\n", room.getServiceName(), technician.getLocation().getCity()));
-                                return; }
+                                return;
+                        }
+                        Technician technician = null;
+                        int startIdx = technicianIndex;
+                        do {
+                                Technician currentTech = rotationList.get(technicianIndex);
+                                if (!isTimeslotBooked(appointmentDate, timeslot, currentTech) &&
+                                        isRoomAvailableAtLocation(appointmentDate, timeslot, currentTech, room, appointments)) {
+
+                                        technician = currentTech;
+                                        technicianIndex = (technicianIndex + 1) % rotationList.size(); // Move to the next technician in rotation
+                                        break;
+                                }
+                                technicianIndex = (technicianIndex + 1) % rotationList.size();
+                        } while (technicianIndex != startIdx);
+
+                        if (technician == null) {
+                                logTextArea.appendText(String.format("Cannot find an available technician for %s at slot %d.\n",
+                                        room.getServiceName(), timeslot.getSlotNumber()));
+                                return;
+                        }
                         Imaging newImagingAppointment = new Imaging(appointmentDate, timeslot, patient, technician, room);
                         appointments.add(newImagingAppointment);
                         addVisitToPatient(patient, newImagingAppointment);
-
                         logTextArea.appendText(String.format("\nImaging appointment scheduled successfully:\nDate: %s\nTime: %s\nPatient: %s\nTechnician: %s\nRoom: %s\n\n",
                                 appointmentDate, timeslot, patient.getProfile().getFullName() + " (" + patient.getProfile().getDob() + ")",
                                 technician.getProfile().getFullName(), room.getServiceName()));
@@ -735,6 +708,48 @@ public class ClinicManagerController {
         }
 
         /**
+         * Displays the list of providers, sorted according to specific criteria.
+         */
+        private void displayProviders() {
+                logTextArea.appendText("Providers Loaded to the list.\n");
+                Sort.provider(providerList);
+                for (Provider provider : providerList) {
+                        logTextArea.appendText(provider.toString() +"\n");
+                }
+                logTextArea.appendText("\n");
+        }
+
+        /**
+         * Displays the rotation list of technicians, in reverse order, with formatted output.
+         */
+        private void displayRotationList() {
+                logTextArea.appendText("Rotation list for the technicians.\n");
+                reverseList(rotationList);
+                for (int i = 0; i < rotationList.size(); i++) {
+                        Technician tech = rotationList.get(i);
+                        logTextArea.appendText(String.format("%s (%s)", tech.getProfile().getFullName(), tech.getLocation().getCity()));
+
+                        if (i < rotationList.size() - 1) {
+                                logTextArea.appendText(" --> ");
+                        }
+                }
+                logTextArea.appendText("\n\n");  // For spacing between sections
+        }
+
+        /**
+         * Reverses the order of the technicians in the rotation list.
+         * @param rotationList the list of technicians to be reversed
+         */
+        private void reverseList(List<Technician> rotationList) {
+                int n = rotationList.size();
+                for (int i = 0; i < n / 2; i++) {
+                        Technician temp = rotationList.get(i);
+                        rotationList.set(i, rotationList.get(n - 1 - i));
+                        rotationList.set(n - 1 - i, temp);
+                }
+        }
+
+        /**
          * Helper method to accumulate unique patients and their total charges.
          *
          * @param appointments The list of appointments.
@@ -772,47 +787,34 @@ public class ClinicManagerController {
         /**
          * Method that looks through the list and matches the given provider.
          * @param providerName name of the provider
-         * @return name in String format.
+         * @return Doctor object if found; otherwise null.
          */
-        private Provider parseProvider(String providerName) {
+        private Doctor parseProvider(String providerName) {
                 if (providerName == null || providerName.isEmpty()) {
-                        return null;
-                }
+                        return null; }
                 String[] parts = providerName.split(" - ");
                 if (parts.length != 2) {
                         return null; }
                 String fullName = parts[0];
-                String identifier = parts[1];
+                String npi = parts[1];
                 String[] nameParts = fullName.split(" ");
                 if (nameParts.length < 2) {
                         return null; }
                 String firstName = nameParts[0];
                 String lastName = nameParts[1];
-                for (Provider provider : providerList) {
-                        if (provider.getProfile().getFname().equalsIgnoreCase(firstName) &&
-                                provider.getProfile().getLname().equalsIgnoreCase(lastName)) {
-                                if (provider instanceof Doctor) {
-                                        Doctor doctor = (Doctor) provider;
-                                        if (doctor.getNpi().equals(identifier)) {
-                                                return doctor; }
-                                } else if (provider instanceof Technician) {
-                                        Technician technician = (Technician) provider;
-                                        try {
-                                                int rate = Integer.parseInt(identifier);
-                                                if (technician.rate() == rate) {
-                                                        return technician;
-                                                }
-                                        } catch (NumberFormatException e) {
 
-                                        }
+                for (Provider provider : providerList) {
+                        if (provider instanceof Doctor) {
+                                Doctor doctor = (Doctor) provider;
+                                if (doctor.getProfile().getFname().equalsIgnoreCase(firstName) &&
+                                        doctor.getProfile().getLname().equalsIgnoreCase(lastName) &&
+                                        doctor.getNpi().equals(npi)) {
+                                        return doctor;
                                 }
                         }
                 }
-
-                logTextArea.appendText("Selected provider could not be matched from the list.\n");
                 return null;
         }
-
 
         /**
          * Parses a date string and creates a Date object, validating its format and logical constraints.
