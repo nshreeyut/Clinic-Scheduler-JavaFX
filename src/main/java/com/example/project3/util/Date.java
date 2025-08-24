@@ -25,7 +25,7 @@ public class Date implements Comparable<Date> {
 
     /**
      * Method to check if the provided date is a Valid date.
-     * @return BooleanuaSp
+     * @return Boolean
      */
     public boolean isValid() {
         Calendar calendar = Calendar.getInstance();

@@ -16,6 +16,11 @@ import java.util.Scanner;
 import java.util.StringTokenizer;
 import java.time.LocalDate;
 
+/**
+ * Controller Class for the GUI
+ * @author Shreeyut
+ * @author Andy
+ */
 public class ClinicManagerController {
         List<Provider> providerList = new List<>();  // List to store Doctor and Technician objects
         List<Technician> rotationList = new List<>();  // List to store Technician objects
@@ -89,14 +94,14 @@ public class ClinicManagerController {
                         String lastName = lastNameField.getText().trim();
                         LocalDate dobLocalDate = dobPicker.getValue();
                         LocalDate appointmentLocalDate = appointmentDatePicker.getValue();
-                        if (dobLocalDate == null || appointmentLocalDate == null) {
+                        if (dobLocalDate == null || appointmentLocalDate == null || firstName.isEmpty() || lastName.isEmpty()) {
                                 logTextArea.appendText("Please fill out all date fields to schedule an appointment.\n");
                                 return; }
                         String dobString = dobLocalDate.format(DateTimeFormatter.ofPattern("MM/dd/yyyy"));
                         String appointmentDateString = appointmentLocalDate.format(DateTimeFormatter.ofPattern("MM/dd/yyyy"));
                         Date dob = parseDate(dobString, false); // Validate date of birth
                         Date appointmentDate = parseDate(appointmentDateString, true); // Validate appointment date
-                        if (dob == null || appointmentDate == null) {
+                        if (dob == null || appointmentDate == null ) {
                                 return; }
                         Timeslot timeslot = Timeslot.fromSlotNumber(timeslotComboBox.getSelectionModel().getSelectedIndex() + 1);
                         String roomName = roomComboBox.getSelectionModel().getSelectedItem();
@@ -133,6 +138,9 @@ public class ClinicManagerController {
         @FXML
         protected void onCancelButtonClick() {
                 try {
+                        if (providerList.isEmpty()) {
+                                logTextArea.appendText("Error: Please load providers before scheduling / Cancel an appointment.\n");
+                                return; }
                         String firstName = firstNameField.getText().trim();
                         String lastName = lastNameField.getText().trim();
                         LocalDate dobLocalDate = dobPicker.getValue();
